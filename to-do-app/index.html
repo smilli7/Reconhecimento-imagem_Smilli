@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TaskFlow — Gerenciador de Tarefas</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&display=swap');
+
+    * { box-sizing: border-box; }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #0f172a;
+      background-image:
+        radial-gradient(ellipse 80% 50% at 20% 10%, rgba(56, 100, 220, 0.12) 0%, transparent 60%),
+        radial-gradient(ellipse 60% 40% at 80% 90%, rgba(14, 165, 233, 0.08) 0%, transparent 60%);
+      background-attachment: fixed;
+      color: #f1f5f9;
+      min-height: 100vh;
+    }
+
+    .glass-card {
+      background: rgba(15, 23, 42, 0.75);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(148, 163, 184, 0.08);
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255,255,255,0.04);
+    }
+
+    .glass-input {
+      background: rgba(30, 41, 59, 0.6);
+      border: 1px solid rgba(148, 163, 184, 0.12);
+      color: #f1f5f9;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+    .glass-input:focus {
+      outline: none;
+      border-color: rgba(59, 130, 246, 0.5);
+      box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.12);
+    }
+    .glass-input::placeholder { color: #475569; }
+
+    .glass-select {
+      background: rgba(30, 41, 59, 0.6);
+      border: 1px solid rgba(148, 163, 184, 0.12);
+      color: #f1f5f9;
+      cursor: pointer;
+      transition: border-color 0.2s;
+    }
+    .glass-select:focus {
+      outline: none;
+      border-color: rgba(59, 130, 246, 0.5);
+      box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.12);
+    }
+    .glass-select option { background: #1e293b; }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #3b82f6, #1d4ed8);
+      border: 1px solid rgba(59, 130, 246, 0.3);
+      color: #fff;
+      font-weight: 500;
+      transition: transform 0.15s, box-shadow 0.15s, opacity 0.15s;
+      box-shadow: 0 4px 14px rgba(59, 130, 246, 0.25);
+    }
+    .btn-primary:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 6px 20px rgba(59, 130, 246, 0.35);
+    }
+    .btn-primary:active { transform: translateY(0); }
+
+    .btn-ghost {
+      background: rgba(30, 41, 59, 0.5);
+      border: 1px solid rgba(148, 163, 184, 0.12);
+      color: #94a3b8;
+      font-weight: 500;
+      transition: background 0.15s, color 0.15s;
+    }
+    .btn-ghost:hover { background: rgba(30, 41, 59, 0.85); color: #f1f5f9; }
+
+    .btn-success {
+      background: rgba(16, 185, 129, 0.15);
+      border: 1px solid rgba(16, 185, 129, 0.25);
+      color: #34d399;
+      font-size: 0.75rem;
+      font-weight: 500;
+      transition: background 0.15s;
+    }
+    .btn-success:hover { background: rgba(16, 185, 129, 0.25); }
+
+    .todo-card {
+      background: rgba(30, 41, 59, 0.5);
+      border: 1px solid rgba(148, 163, 184, 0.08);
+      transition: transform 0.2s, box-shadow 0.2s, opacity 0.3s;
+    }
+    .todo-card:hover { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(0,0,0,0.3); }
+    .todo-card.done { opacity: 0.45; }
+    .todo-card.done .todo-title { text-decoration: line-through; color: #475569; }
+
+    .badge-work    { background: rgba(59, 130, 246, 0.15); color: #93c5fd; border: 1px solid rgba(59, 130, 246, 0.25); }
+    .badge-personal{ background: rgba(139, 92, 246, 0.15); color: #c4b5fd; border: 1px solid rgba(139, 92, 246, 0.25); }
+    .badge-study   { background: rgba(16, 185, 129, 0.15); color: #6ee7b7; border: 1px solid rgba(16, 185, 129, 0.25); }
+
+    .error-msg {
+      background: rgba(239, 68, 68, 0.1);
+      border: 1px solid rgba(239, 68, 68, 0.25);
+      color: #fca5a5;
+    }
+    .success-msg {
+      background: rgba(16, 185, 129, 0.1);
+      border: 1px solid rgba(16, 185, 129, 0.25);
+      color: #6ee7b7;
+    }
+
+    .view { display: none; }
+    .view.active { display: flex; }
+
+    .fade-in { animation: fadeIn 0.3s ease forwards; }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    ::-webkit-scrollbar { width: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(148,163,184,0.2); border-radius: 3px; }
+  </style>
+</head>
+<body>
+
+  <!-- ========================== LOGIN ========================== -->
+  <div id="loginView" class="view active min-h-screen items-center justify-center p-4">
+    <div class="glass-card rounded-2xl p-8 w-full max-w-md fade-in">
+
+      <div class="text-center mb-8">
+        <div class="inline-flex items-center justify-center w-12 h-12 rounded-xl bg-blue-500/10 border border-blue-500/20 mb-4">
+          <svg class="w-6 h-6 text-blue-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75m-3-7.036A11.959 11.959 0 013.598 6 11.99 11.99 0 003 9.749c0 5.592 3.824 10.29 9 11.623 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.571-.598-3.751h-.152c-3.196 0-6.1-1.248-8.25-3.285z" />
+          </svg>
+        </div>
+        <h1 class="text-2xl font-light text-slate-100 tracking-wide">TaskFlow</h1>
+        <p class="text-sm text-slate-500 mt-1">Acesse sua conta</p>
+      </div>
+
+      <div id="loginError" class="error-msg hidden rounded-lg px-4 py-3 text-sm mb-5"></div>
+
+      <form id="loginForm" class="space-y-4" novalidate>
+        <div>
+          <label class="block text-xs font-medium text-slate-400 mb-1.5 uppercase tracking-wider" for="loginEmail">E-mail</label>
+          <input id="loginEmail" type="email" class="glass-input w-full rounded-lg px-4 py-2.5 text-sm" placeholder="seu@email.com" autocomplete="email" />
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-400 mb-1.5 uppercase tracking-wider" for="loginPassword">Senha</label>
+          <input id="loginPassword" type="password" class="glass-input w-full rounded-lg px-4 py-2.5 text-sm" placeholder="••••••••" autocomplete="current-password" />
+        </div>
+        <button id="loginBtn" type="submit" class="btn-primary w-full rounded-lg py-2.5 text-sm mt-2">
+          Entrar
+        </button>
+      </form>
+
+      <p class="text-center text-sm text-slate-500 mt-6">
+        Não tem conta?
+        <button id="goToRegisterBtn" class="text-blue-400 hover:text-blue-300 font-medium ml-1 transition-colors">Cadastre-se</button>
+      </p>
+    </div>
+  </div>
+
+  <!-- ======================== CADASTRO ======================== -->
+  <div id="registerView" class="view min-h-screen items-center justify-center p-4">
+    <div class="glass-card rounded-2xl p-8 w-full max-w-md fade-in">
+
+      <div class="text-center mb-8">
+        <div class="inline-flex items-center justify-center w-12 h-12 rounded-xl bg-emerald-500/10 border border-emerald-500/20 mb-4">
+          <svg class="w-6 h-6 text-emerald-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M19 7.5v3m0 0v3m0-3h3m-3 0h-3m-2.25-4.125a3.375 3.375 0 11-6.75 0 3.375 3.375 0 016.75 0zM4 19.235v-.11a6.375 6.375 0 0112.75 0v.109A12.318 12.318 0 0110.374 21c-2.331 0-4.512-.645-6.374-1.766z" />
+          </svg>
+        </div>
+        <h1 class="text-2xl font-light text-slate-100 tracking-wide">Criar Conta</h1>
+        <p class="text-sm text-slate-500 mt-1">Comece a organizar suas tarefas</p>
+      </div>
+
+      <div id="registerError" class="error-msg hidden rounded-lg px-4 py-3 text-sm mb-5"></div>
+
+      <form id="registerForm" class="space-y-4" novalidate>
+        <div>
+          <label class="block text-xs font-medium text-slate-400 mb-1.5 uppercase tracking-wider" for="registerName">Nome</label>
+          <input id="registerName" type="text" class="glass-input w-full rounded-lg px-4 py-2.5 text-sm" placeholder="Seu nome completo" autocomplete="name" />
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-400 mb-1.5 uppercase tracking-wider" for="registerEmail">E-mail</label>
+          <input id="registerEmail" type="email" class="glass-input w-full rounded-lg px-4 py-2.5 text-sm" placeholder="seu@email.com" autocomplete="email" />
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-400 mb-1.5 uppercase tracking-wider" for="registerPassword">Senha</label>
+          <input id="registerPassword" type="password" class="glass-input w-full rounded-lg px-4 py-2.5 text-sm" placeholder="Mínimo 6 caracteres" autocomplete="new-password" />
+        </div>
+        <button id="registerBtn" type="submit" class="btn-primary w-full rounded-lg py-2.5 text-sm mt-2">
+          Criar Conta
+        </button>
+      </form>
+
+      <p class="text-center text-sm text-slate-500 mt-6">
+        Já tem conta?
+        <button id="goToLoginBtn" class="text-blue-400 hover:text-blue-300 font-medium ml-1 transition-colors">Entrar</button>
+      </p>
+    </div>
+  </div>
+
+  <!-- ======================== DASHBOARD ======================== -->
+  <div id="dashboardView" class="view min-h-screen flex-col">
+
+    <!-- Header -->
+    <header class="glass-card border-b border-slate-800/60 px-6 py-4 sticky top-0 z-10">
+      <div class="max-w-4xl mx-auto flex items-center justify-between">
+        <div class="flex items-center gap-3">
+          <div class="w-8 h-8 rounded-lg bg-blue-500/15 border border-blue-500/20 flex items-center justify-center">
+            <svg class="w-4 h-4 text-blue-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75m-3-7.036A11.959 11.959 0 013.598 6 11.99 11.99 0 003 9.749c0 5.592 3.824 10.29 9 11.623 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.571-.598-3.751h-.152c-3.196 0-6.1-1.248-8.25-3.285z" />
+            </svg>
+          </div>
+          <div>
+            <p class="text-xs text-slate-500 leading-none mb-0.5">Bem-vindo de volta</p>
+            <p class="text-sm font-medium text-slate-200">Olá, <span id="userNameDisplay" class="text-blue-400"></span></p>
+          </div>
+        </div>
+        <button id="logoutBtn" class="btn-ghost rounded-lg px-4 py-2 text-sm">
+          Sair
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-grow max-w-4xl w-full mx-auto px-4 py-8 space-y-6">
+
+      <!-- Stats Bar -->
+      <div id="statsBar" class="grid grid-cols-3 gap-4">
+        <div class="glass-card rounded-xl p-4 text-center">
+          <p id="statTotal" class="text-2xl font-light text-slate-100">0</p>
+          <p class="text-xs text-slate-500 mt-1">Total</p>
+        </div>
+        <div class="glass-card rounded-xl p-4 text-center">
+          <p id="statPending" class="text-2xl font-light text-amber-400">0</p>
+          <p class="text-xs text-slate-500 mt-1">Pendentes</p>
+        </div>
+        <div class="glass-card rounded-xl p-4 text-center">
+          <p id="statDone" class="text-2xl font-light text-emerald-400">0</p>
+          <p class="text-xs text-slate-500 mt-1">Concluídas</p>
+        </div>
+      </div>
+
+      <!-- Add Task Form -->
+      <div class="glass-card rounded-2xl p-6">
+        <h2 class="text-sm font-medium text-slate-300 mb-5 flex items-center gap-2">
+          <svg class="w-4 h-4 text-blue-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+          </svg>
+          Nova Tarefa
+        </h2>
+
+        <div id="taskFormError" class="error-msg hidden rounded-lg px-4 py-3 text-sm mb-4"></div>
+        <div id="taskFormSuccess" class="success-msg hidden rounded-lg px-4 py-3 text-sm mb-4"></div>
+
+        <form id="taskForm" class="space-y-4" novalidate>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div class="sm:col-span-2">
+              <label class="block text-xs font-medium text-slate-400 mb-1.5 uppercase tracking-wider" for="taskTitle">Título da tarefa *</label>
+              <input id="taskTitle" type="text" class="glass-input w-full rounded-lg px-4 py-2.5 text-sm" placeholder="O que precisa ser feito?" />
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-slate-400 mb-1.5 uppercase tracking-wider" for="taskType">Tipo</label>
+              <select id="taskType" class="glass-select w-full rounded-lg px-4 py-2.5 text-sm">
+                <option value="work">Trabalho</option>
+                <option value="personal">Pessoal</option>
+                <option value="study">Estudos</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-slate-400 mb-1.5 uppercase tracking-wider" for="taskDesc">Descrição (opcional)</label>
+              <input id="taskDesc" type="text" class="glass-input w-full rounded-lg px-4 py-2.5 text-sm" placeholder="Detalhes adicionais..." />
+            </div>
+          </div>
+          <div class="flex justify-end">
+            <button type="submit" id="addTaskBtn" class="btn-primary rounded-lg px-6 py-2.5 text-sm flex items-center gap-2">
+              <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+              </svg>
+              Adicionar Tarefa
+            </button>
+          </div>
+        </form>
+      </div>
+
+      <!-- Task List -->
+      <div>
+        <div class="flex items-center justify-between mb-4">
+          <h2 class="text-sm font-medium text-slate-300 flex items-center gap-2">
+            <svg class="w-4 h-4 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M8.25 6.75h12M8.25 12h12m-12 5.25h12M3.75 6.75h.007v.008H3.75V6.75zm.375 0a.375.375 0 11-.75 0 .375.375 0 01.75 0zM3.75 12h.007v.008H3.75V12zm.375 0a.375.375 0 11-.75 0 .375.375 0 01.75 0zm-.375 5.25h.007v.008H3.75v-.008zm.375 0a.375.375 0 11-.75 0 .375.375 0 01.75 0z" />
+            </svg>
+            Minhas Tarefas
+          </h2>
+        </div>
+        <div id="taskList" class="space-y-3"></div>
+      </div>
+
+    </main>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
