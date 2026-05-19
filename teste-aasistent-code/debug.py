@@ -1,26 +1,26 @@
 def calcular_media(numeros):
     if not numeros:
-        return 0  # Evitar divisão por zero
+        return 0  # Retorna zero quando não há valores para evitar divisão por zero
     soma = 0
     for numero in numeros:
-        soma += numero
+        soma += numero  # Acumula a soma dos elementos
     media = soma / len(numeros)
     return media
 
 def encontrar_maior(numeros):
     if not numeros:
-        return None  # Lista vazia
-    maior = numeros[0]
+        return None  # Lista vazia não possui maior valor
+    maior = numeros[0]  # Começa com o primeiro elemento como referência
     for numero in numeros:
         if numero > maior:
-            maior = numero
+            maior = numero  # Atualiza quando encontra um valor maior
     return maior
 
 def contar_pares(numeros):
     contador = 0
     for numero in numeros:
         if numero % 2 == 0:
-            contador += 1
+            contador += 1  # Incrementa apenas para números pares
     return contador
 
 # Código principal
